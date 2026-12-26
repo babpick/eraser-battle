@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#d8b589" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="지우개 따먹기 2000 - 추억의 교실 3D 온라인" />
+    <meta
+      property="og:description"
+      content="가위바위보 선공! 2000년대 교실 책상에서 실시간 랜덤 매칭으로 붙는 3D 지우개 따먹기 웹 게임!"
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='16' width='52' height='32' rx='6' fill='%23f8fafc' stroke='%231e293b' stroke-width='4'/%3E%3Crect x='6' y='16' width='34' height='32' rx='4' fill='%231d4ed8'/%3E%3Crect x='6' y='24' width='34' height='16' fill='%230f172a'/%3E%3Ctext x='23' y='36' text-anchor='middle' font-size='11' font-weight='900' fill='%23ffffff' font-family='sans-serif'%3EAING%3C/text%3E%3C/svg%3E"
+    />
+    <title>지우개 따먹기 2000 - 추억의 교실 3D 온라인</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- 3D WebGL Canvas Mount -->
+      <div id="canvas-container" aria-label="지우개 따먹기 3D 책상"></div>
+
+      <!-- In-Game HUD -->
+      <div id="hud" class="hud hidden">
+        <!-- Top Bar -->
+        <header class="hud-top">
+          <div class="hud-players">
+            <div id="p1-card" class="player-pill p1 active">
+              <span class="player-dot"></span>
+              <div class="player-meta">
+                <span id="p1-label" class="player-name">1P</span>
+                <span id="p1-eraser-name" class="player-sub">아잉</span>
+              </div>
+              <span id="p1-score" class="player-score">0</span>
+            </div>
+
+            <div id="turn-banner" class="turn-banner">
+              <div class="turn-top-line">
+                <span id="turn-text">선공 정하기</span>
+                <span id="shot-clock" class="shot-clock hidden">⏱️ 15s</span>
+              </div>
+              <span id="turn-sub" class="turn-sub">가위바위보!</span>
+            </div>
+
+            <div id="p2-card" class="player-pill p2">
+              <span id="p2-score" class="player-score">0</span>
+              <div class="player-meta right">
+                <span id="p2-label" class="player-name">AI</span>
+                <span id="p2-eraser-name" class="player-sub">점보</span>
+              </div>
+              <span class="player-dot"></span>
+            </div>
+          </div>
+
+          <div class="hud-actions">
+            <button id="btn-camera" class="icon-btn" type="button" title="시점 전환 (V)">
+              <span class="btn-emoji" aria-hidden="true">🎥</span>
+              <span id="camera-label" class="btn-text">기본</span>
+            </button>
+            <button id="btn-bgm" class="icon-btn compact" type="button" title="배경음악 ON/OFF (B)">
+              <span id="bgm-icon" class="btn-emoji" aria-hidden="true">🎵</span>
+            </button>
+            <button id="btn-mute" class="icon-btn" type="button" title="음소거 (M)">
+              <span id="mute-icon" class="btn-emoji" aria-hidden="true">🔊</span>
+              <span id="mute-label" class="btn-text">소리</span>
+            </button>
+            <button id="btn-menu" class="icon-btn compact" type="button" title="메뉴로">
+              <span class="btn-emoji" aria-hidden="true">📋</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Stack-On (올라타기 / 따먹기) Countdown Gauge -->
+        <div id="stack-overlay" class="stack-overlay hidden" role="status" aria-live="polite">
+          <div class="stack-card">
+            <div id="stack-title" class="stack-title">🔥 올라타기! 따먹기 카운트다운</div>
+            <div class="stack-bar-track">
+              <div id="stack-bar-fill" class="stack-bar-fill"></div>
+            </div>
+            <div id="stack-timer-text" class="stack-timer-text">0.0 / 1.5초</div>
+          </div>
+        </div>
+
+        <!-- Floating Emote Bubble (Online) -->
+        <div id="emote-bubble" class="emote-bubble hidden" role="status" aria-live="polite"></div>
+
+        <!-- BO3 Round Transition Overlay -->
+        <div id="round-banner" class="round-banner hidden" role="status" aria-live="polite">
+          <div id="round-banner-tag" class="round-banner-tag">ROUND 1 종료</div>
+          <div id="round-banner-title" class="round-banner-title">1P 라운드 승! (1 : 0)</div>
+          <div id="round-banner-sub" class="round-banner-sub">잠시 후 2라운드 시작 · 패자 선공!</div>
+        </div>
+
+        <!-- Center Event Toast -->
+        <div id="event-toast" class="event-toast hidden"></div>
+
+        <!-- Drag Power Meter -->
+        <div id="power-hud" class="power-hud hidden">
+          <div class="power-header">
+            <span id="power-style-tag" class="power-style-tag">밀치기</span>
+            <span id="power-percent" class="power-percent">0%</span>
+          </div>
+          <div class="power-track">
+            <div id="power-fill" class="power-fill"></div>
+          </div>
+          <div id="power-hint" class="power-hint">손을 떼면 발사! (85% 이상 풀파워 시 손떨림 주의)</div>
+        </div>
+
+        <!-- Bottom Area: 6 Trending Emotes + Strike Style Selector -->
+        <footer class="hud-bottom">
+          <div id="emote-bar" class="emote-bar hidden" aria-label="빠른 감정표현">
+            <button class="emote-btn" data-emote="레전드 ㅋㅋ" type="button">레전드 ㅋㅋ</button>
+            <button class="emote-btn" data-emote="폼 미쳤다" type="button">폼 미쳤다</button>
+            <button class="emote-btn" data-emote="어림도 없지" type="button">어림도 없지</button>
+            <button class="emote-btn" data-emote="럭키비키 🍀" type="button">럭키비키 🍀</button>
+            <button class="emote-btn" data-emote="억까 ㄹㅇ;;" type="button">억까 ㄹㅇ;;</button>
+            <button class="emote-btn" data-emote="중꺾마 🔥" type="button">중꺾마 🔥</button>
+          </div>
+
+          <div class="style-bar" role="radiogroup" aria-label="타격 스타일 선택">
+            <button
+              class="style-btn active"
+              data-style="push"
+              type="button"
+              role="radio"
+              aria-checked="true"
+            >
+              <span class="style-icon" aria-hidden="true">💥</span>
+              <span class="style-info">
+                <strong class="style-name">밀치기</strong>
+                <small class="style-desc">묵직한 직진 강타</small>
+              </span>
+            </button>
+            <button
+              class="style-btn"
+              data-style="jump"
+              type="button"
+              role="radio"
+              aria-checked="false"
+            >
+              <span class="style-icon" aria-hidden="true">🦘</span>
+              <span class="style-info">
+                <strong class="style-name">점프 치기</strong>
+                <small class="style-desc">올라타기 포물선</small>
+              </span>
+            </button>
+            <button
+              class="style-btn"
+              data-style="spin"
+              type="button"
+              role="radio"
+              aria-checked="false"
+            >
+              <span class="style-icon" aria-hidden="true">🌀</span>
+              <span class="style-info">
+                <strong class="style-name">모서리 스핀</strong>
+                <small class="style-desc">변칙 회전·뒤집기</small>
+              </span>
+            </button>
+          </div>
+        </footer>
+      </div>
+
+      <!-- Setup / Title Screen Overlay -->
+      <div id="setup-modal" class="modal-backdrop">
+        <div class="chalkboard-panel">
+          <div class="chalk-header">
+            <div class="chalk-badge">2000년대 추억의 교실 쉬는 시간</div>
+            <h1 class="chalk-title">지우개 따먹기 온라인</h1>
+            <p class="chalk-subtitle">3판 2선승제! 가위바위보 선공 · 장외 승 · 위에서 1.5초 따먹기!</p>
+          </div>
+
+          <div class="setup-body">
+            <!-- 1. Mode Selector -->
+            <section class="setup-section">
+              <div class="section-label">1. 대전 방식</div>
+              <div class="segmented-row three-col" id="mode-selector">
+                <button class="seg-btn active" data-mode="online" type="button">
+                  🌐 온라인 매칭
+                </button>
+                <button class="seg-btn" data-mode="ai" type="button">
+                  🤖 1인 VS AI
+                </button>
+                <button class="seg-btn" data-mode="local" type="button">
+                  👥 로컬 2인
+                </button>
+              </div>
+
+              <!-- AI Difficulty Row -->
+              <div id="difficulty-wrap" class="difficulty-row hidden">
+                <span class="mini-label">AI 실력</span>
+                <div class="diff-pills" id="diff-selector">
+                  <button class="diff-btn" data-diff="easy" type="button">쉬움</button>
+                  <button class="diff-btn active" data-diff="normal" type="button">보통</button>
+                  <button class="diff-btn" data-diff="boss" type="button">반장급 🔥</button>
+                </div>
+              </div>
+
+              <!-- Online Lobby Info, Hall of Fame & Nickname -->
+              <div id="online-panel" class="online-panel">
+                <div class="online-status-row">
+                  <span id="online-status-dot" class="status-dot connecting"></span>
+                  <span id="online-status-text" class="online-status-text">교실 서버 연결 중…</span>
+                  <span id="online-count-badge" class="online-count-badge">접속 0명</span>
+                </div>
+                <div id="wake-hint" class="wake-hint hidden">
+                  🔔 교실 문 여는 중… 무료 서버라 첫 접속 시 15~25초 걸릴 수 있어요!
+                </div>
+                <div id="ranking-preview" class="ranking-preview">
+                  <div class="ranking-preview-head">
+                    <span class="ranking-preview-title">👑 교실 패왕 랭킹</span>
+                    <button id="btn-open-ranking" class="ranking-more-btn" type="button">
+                      🏆 TOP 10 보기 ▸
+                    </button>
+                  </div>
+                  <div id="ranking-mini-list" class="ranking-mini-list">
+                    <div class="ranking-empty-mini">아직 연승 기록이 없어요 — 첫 교실 패왕에 도전하세요!</div>
+                  </div>
+                </div>
+                <div class="nickname-wrap">
+                  <div class="nickname-row">
+                    <label class="mini-label" for="input-nickname">닉네임</label>
+                    <input
+                      id="input-nickname"
+                      class="nick-input"
+                      type="text"
+                      maxlength="12"
+                      placeholder="중복 불가 · 최대 12자"
+                      autocomplete="off"
+                    />
+                  </div>
+                  <div id="nick-status-msg" class="nick-status-msg hidden"></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Online Fair Random Mirror-Match Info Banner -->
+            <section id="online-fair-banner" class="online-fair-banner">
+              <div class="fair-title">⚖️ 온라인 공정 미러전 룰</div>
+              <p class="fair-desc">
+                매칭 시 <strong>지우개 4종 중 랜덤 1종</strong>이 양 선수에게 <strong>똑같이 지급</strong>되며,
+                <strong>추억의 책상 4종</strong>도 매 판 랜덤으로 바뀝니다!
+              </p>
+            </section>
+
+            <!-- 2. Eraser Picker (Offline AI / Local 2P only) -->
+            <section id="eraser-section" class="setup-section hidden">
+              <div class="eraser-picker-header">
+                <span class="section-label">2. 지우개 고르기</span>
+                <div class="picker-tabs" id="picker-tabs">
+                  <button class="picker-tab active p1-tab" data-slot="0" type="button">
+                    내 지우개 (1P)
+                  </button>
+                  <button class="picker-tab p2-tab" data-slot="1" type="button">
+                    상대 지우개 (AI)
+                  </button>
+                </div>
+              </div>
+
+              <div id="eraser-grid" class="eraser-grid"></div>
+            </section>
+
+            <!-- 3. Stationery Obstacles Section -->
+            <section class="setup-section obstacle-box">
+              <!-- Offline ON/OFF switch -->
+              <div id="offline-obstacle-row" class="obstacle-inner hidden">
+                <div class="obstacle-info">
+                  <span class="section-label inline">3. 필통 장애물 모드</span>
+                  <span class="obstacle-desc">자·쇠자·볼펜·2B연필·딱풀·연필깎이 (매판 랜덤 위치 · 책상 4종 랜덤!)</span>
+                </div>
+                <button
+                  id="btn-obstacles"
+                  class="toggle-switch"
+                  type="button"
+                  role="switch"
+                  aria-checked="true"
+                >
+                  <span class="toggle-knob"></span>
+                  <span id="obstacle-state-text" class="toggle-text">ON</span>
+                </button>
+              </div>
+
+              <!-- Online Smart Obstacle Preference (ON / OFF / 상관없음) -->
+              <div id="online-obstacle-row" class="online-obs-wrap">
+                <div class="online-obs-head">
+                  <span class="section-label inline">2. 필통 장애물 선호</span>
+                  <span class="obstacle-desc">자·쇠자·볼펜·2B연필·딱풀·연필깎이 (매판 랜덤 위치)</span>
+                </div>
+                <div class="obs-pref-pills" id="obs-pref-selector">
+                  <button class="obs-pref-btn active" data-pref="any" type="button">
+                    🎲 상관없음 (빠름)
+                  </button>
+                  <button class="obs-pref-btn" data-pref="on" type="button">📦 장애물 ON</button>
+                  <button class="obs-pref-btn" data-pref="off" type="button">✨ 순수 책상 OFF</button>
+                </div>
+                <div class="obs-pref-note">
+                  선호 일치 시 즉시 매칭 · ON/OFF가 엇갈리면 4초 후 50:50 공정 추첨!
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="setup-footer">
+            <!-- Offline Start Button -->
+            <button id="btn-start-game" class="start-btn hidden" type="button">
+              ✌️ 가위바위보 선공 정하고 시작!
+            </button>
+
+            <!-- Online Matchmaking & Friend Room Controls -->
+            <div id="online-footer-actions" class="online-footer-actions">
+              <button id="btn-quick-match" class="start-btn online-cta" type="button">
+                ⚡ 빠른 랜덤 매칭 시작!
+              </button>
+
+              <!-- Waiting for Private Room Guest banner -->
+              <div id="room-waiting-box" class="room-waiting-box hidden">
+                <div class="room-code-info">
+                  <span>친구 초대 방 코드</span>
+                  <strong id="created-room-code">0000</strong>
+                </div>
+                <div class="room-wait-btns">
+                  <button id="btn-copy-invite" class="mini-action-btn primary" type="button">
+                    📋 링크 복사
+                  </button>
+                  <button id="btn-cancel-room" class="mini-action-btn" type="button">취소</button>
+                </div>
+              </div>
+
+              <!-- Create / Join Friend Room Row -->
+              <div id="room-controls-row" class="room-controls-row">
+                <button id="btn-create-room" class="room-btn" type="button">🔑 방 만들기</button>
+                <div class="room-join-group">
+                  <input
+                    id="input-room-code"
+                    class="room-code-input"
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="6"
+                    placeholder="방 코드 4자리"
+                  />
+                  <button id="btn-join-room" class="room-btn join" type="button">입장</button>
+                </div>
+              </div>
+              <div id="online-error-msg" class="online-error-msg hidden"></div>
+            </div>
+
+            <div class="controls-mini-tip">
+              화면 어디서든 뒤로 당겨 발사 · 🔊 터치 시 교실 종소리 &amp; BGM 재생
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rock-Paper-Scissors First-Turn Modal -->
+      <div id="rps-modal" class="modal-backdrop hidden">
+        <div class="rps-card">
+          <div class="rps-header">
+            <div class="chalk-badge">선공 결정전</div>
+            <h2 class="rps-title">안 내면 진 거~ 가위·바위·보!</h2>
+            <p id="rps-subtitle" class="rps-subtitle">이기는 사람이 먼저 튕깁니다!</p>
+          </div>
+
+          <div id="rps-timer-wrap" class="rps-timer-wrap hidden">
+            <div id="rps-timer-fill" class="rps-timer-fill"></div>
+          </div>
+
+          <div class="rps-stage">
+            <div class="rps-fighter p1">
+              <span id="rps-p1-name" class="rps-name">1P</span>
+              <div id="rps-p1-hand" class="rps-hand">✊</div>
+              <span id="rps-p1-state" class="rps-state">고르는 중…</span>
+            </div>
+            <div class="rps-vs">VS</div>
+            <div class="rps-fighter p2">
+              <span id="rps-p2-name" class="rps-name">AI</span>
+              <div id="rps-p2-hand" class="rps-hand">✊</div>
+              <span id="rps-p2-state" class="rps-state">대기 중</span>
+            </div>
+          </div>
+
+          <div id="rps-banner" class="rps-banner hidden"></div>
+
+          <div id="rps-choices" class="rps-choices">
+            <button class="rps-btn" data-rps="scissors" type="button">
+              <span class="rps-emoji">✌️</span>
+              <strong>가위</strong>
+            </button>
+            <button class="rps-btn" data-rps="rock" type="button">
+              <span class="rps-emoji">✊</span>
+              <strong>바위</strong>
+            </button>
+            <button class="rps-btn" data-rps="paper" type="button">
+              <span class="rps-emoji">🖐️</span>
+              <strong>보</strong>
+            </button>
+          </div>
+
+          <button id="btn-rps-random" class="rps-random-btn hidden" type="button">
+            🎲 귀찮으면 랜덤 선공 바로 뽑기
+          </button>
+        </div>
+      </div>
+
+      <!-- Result Modal -->
+      <div id="result-modal" class="modal-backdrop hidden">
+        <div class="result-card">
+          <div id="result-badge" class="result-badge">🎉 장외 승!</div>
+          <h2 id="result-title" class="result-title">1P 승리!</h2>
+          <p id="result-desc" class="result-desc">상대 지우개를 책상 밖으로 시원하게 날려버렸습니다!</p>
+
+          <div class="result-scoreboard">
+            <div class="rs-side p1">
+              <span id="rs-p1-name">1P</span>
+              <strong id="rs-p1-score">1</strong>
+            </div>
+            <span class="rs-vs">:</span>
+            <div class="rs-side p2">
+              <strong id="rs-p2-score">0</strong>
+              <span id="rs-p2-name">AI</span>
+            </div>
+          </div>
+
+          <div id="rematch-notice" class="rematch-notice hidden">
+            🔥 상대가 재대결을 신청했습니다!
+          </div>
+
+          <div class="result-actions">
+            <button id="btn-rematch" class="start-btn" type="button">🔄 한 판 더! (가위바위보)</button>
+            <button id="btn-next-online" class="secondary-btn online-next hidden" type="button">
+              ⚡ 다른 상대 바로 랜덤 매칭
+            </button>
+            <button id="btn-result-ranking" class="secondary-btn ranking-cta hidden" type="button">
+              🏆 교실 패왕 랭킹 보기
+            </button>
+            <button id="btn-back-setup" class="secondary-btn" type="button">✏️ 지우개 / 옵션 변경</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Classroom King Ranking TOP 10 Modal -->
+      <div id="ranking-modal" class="modal-backdrop hidden">
+        <div class="ranking-card">
+          <div class="ranking-header">
+            <div class="chalk-badge">실시간 연승 명예의 전당</div>
+            <h2 class="ranking-title">🏆 교실 패왕 랭킹 TOP 10</h2>
+            <p class="ranking-subtitle">최고 연승 기준 · 접속 중 연승 진행자는 🔥 불꽃 배지 표시!</p>
+          </div>
+
+          <div id="ranking-full-list" class="ranking-list">
+            <div class="ranking-empty-full">아직 연승 기록이 없습니다.<br />지금 매칭해서 초대 교실 패왕이 되어보세요!</div>
+          </div>
+
+          <div class="ranking-footer">
+            <button id="btn-close-ranking" class="secondary-btn" type="button">닫기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
