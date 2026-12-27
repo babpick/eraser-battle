@@ -629,6 +629,9 @@ export class PhysicsWorld {
    * using a 5x5 local sample grid projected into the other body's local XZ frame.
    * Returns max(fraction of top over bottom, fraction of bottom covered by top).
    */
+  private static readonly _wPt = new CANNON.Vec3();
+  private static readonly _lPt = new CANNON.Vec3();
+
   private computeFootprintCoverage(
     topBody: CANNON.Body,
     topSpec: EraserSpec,
@@ -636,8 +639,8 @@ export class PhysicsWorld {
     botSpec: EraserSpec
   ): { coverage: number; centerOverBottom: boolean } {
     const sampleGrid = [-0.42, -0.21, 0, 0.21, 0.42];
-    const wPt = new CANNON.Vec3();
-    const lPt = new CANNON.Vec3();
+    const wPt = PhysicsWorld._wPt;
+    const lPt = PhysicsWorld._lPt;
 
     const botHalfX = botSpec.size[0] * 0.5 + 0.02;
     const botHalfZ = botSpec.size[2] * 0.5 + 0.02;

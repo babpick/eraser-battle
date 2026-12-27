@@ -126,15 +126,20 @@ export class GameEngine {
     this.cb = callbacks;
     this.audio = new SoundSynth();
 
-    // 1. Mobile-optimized Three.js WebGLRenderer
+    // 1. Mobile & Laptop-optimized Three.js WebGLRenderer (60fps target)
+    const isCoarsePointer =
+      typeof window !== 'undefined' &&
+      (window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth <= 768);
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !isCoarsePointer,
       powerPreference: 'high-performance',
       alpha: false,
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, isCoarsePointer ? 1.5 : 1.75)
+    );
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.06;
     this.renderer.domElement.style.display = 'block';
@@ -153,8 +158,9 @@ export class GameEngine {
     const sunLight = new THREE.DirectionalLight('#fff0d2', 1.65);
     sunLight.position.set(8.5, 14.5, 6.2);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 1024;
-    sunLight.shadow.mapSize.height = 1024;
+    const shadowRes = isCoarsePointer ? 512 : 1024;
+    sunLight.shadow.mapSize.width = shadowRes;
+    sunLight.shadow.mapSize.height = shadowRes;
     sunLight.shadow.camera.near = 2;
     sunLight.shadow.camera.far = 36;
     const d = 8.4;
@@ -1012,7 +1018,8 @@ export class GameEngine {
   }
 
   private updateGuestInterpolation(dt: number): void {
-    const alpha = 1 - Math.exp(-24 * dt);
+    // Smooth 30Hz-tuned exponential smoothing eliminates stop-start network micro-stutter
+    const alpha = 1 - Math.exp(-15 * dt);
 
     for (let i = 0; i < 2; i++) {
       const mesh = this.eraserMeshes[i];
@@ -1086,10 +1093,10 @@ export class GameEngine {
 
     this.turnElapsed += dt;
 
-    // Stream 20Hz physics state snapshots to Online Guest while bodies move
+    // Stream 30Hz physics state snapshots to Online Guest while bodies move (silky-smooth online!)
     if (this.isOnlineHost()) {
       this.netSyncAccum += dt;
-      if (this.netSyncAccum >= 0.05) {
+      if (this.netSyncAccum >= 0.033) {
         this.netSyncAccum = 0;
         this.emitHostStatePacket();
       }
@@ -1243,7 +1250,11 @@ export class GameEngine {
   private handleResize = (eventOrSnap?: Event | boolean): void => {
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const isCoarsePointer =
+      window.matchMedia?.('(pointer: coarse)').matches || width <= 768;
+    this.renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, isCoarsePointer ? 1.5 : 1.75)
+    );
     this.renderer.setSize(width, height, false);
     this.cameraRig.resize(width, height, eventOrSnap === true);
   };
