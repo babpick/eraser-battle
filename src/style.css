@@ -1,6 +1,5 @@
 /* ============================================================
-   2000년대 추억의 교실 '지우개 따먹기' — 모바일 웹 최적화 스타일
-   ============================================================ */
+   2000?��? 추억??교실 '지?�개 ?�먹�? ??모바????최적???��???   ============================================================ */
 
 *,
 *::before,
@@ -102,8 +101,6 @@ body {
   align-items: center;
   gap: 7px;
   background: rgba(28, 25, 23, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   color: #fafaf9;
   border: 2px solid rgba(255, 255, 255, 0.14);
   border-radius: 14px;
@@ -255,8 +252,6 @@ body {
   border-radius: 12px;
   border: 2px solid rgba(255, 255, 255, 0.2);
   background: rgba(28, 25, 23, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   color: #fafaf9;
   font-size: 13px;
   font-weight: 800;
@@ -290,7 +285,7 @@ body {
 }
 
 /* ============================================================
-   Stack-On (올라타기 / 따먹기) Countdown Overlay
+   Stack-On (?�라?��?/ ?�먹�? Countdown Overlay
    ============================================================ */
 
 .stack-overlay {
@@ -457,8 +452,6 @@ body {
   transform: translateX(-50%);
   width: min(86vw, 290px);
   background: rgba(28, 25, 23, 0.84);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   border: 1.5px solid rgba(255, 255, 255, 0.22);
   border-radius: 14px;
   padding: 8px 12px;
@@ -551,8 +544,6 @@ body {
   border-radius: 999px;
   border: 1.5px solid rgba(255, 255, 255, 0.24);
   background: rgba(28, 25, 23, 0.76);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   color: #fef3c7;
   font-size: 11px;
   font-weight: 800;
@@ -593,8 +584,6 @@ body {
   gap: 8px;
   width: min(100%, 480px);
   background: rgba(28, 25, 23, 0.72);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   padding: 6px;
   border-radius: 18px;
   border: 1.5px solid rgba(255, 255, 255, 0.16);
@@ -678,8 +667,6 @@ body {
   align-items: center;
   justify-content: center;
   background: rgba(28, 20, 12, 0.56);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
     max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
 }
